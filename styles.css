@@ -719,6 +719,14 @@ body {
     color: var(--text-dark);
 }
 
+/* 가로 스크롤 섹션의 타이틀 간격 줄이기 */
+.toss-ui-section .section-title,
+.samsung-ui-section .section-title,
+.kakaopay-ui-section .section-title,
+.kakaopay-improvement-section .section-title {
+    margin-bottom: 10px;
+}
+
 .slide:nth-child(even) .section-title {
     color: var(--text-dark);
 }

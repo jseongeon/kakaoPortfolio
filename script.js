@@ -731,7 +731,7 @@ const addStatCountAnimation = () => {
                         if (originalText.includes('위')) {
                             animateCount(statNumber, 2, 400, '위');
                         } else if (originalText.includes('%')) {
-                            animateCount(statNumber, 20, 600, '%');
+                            animateCount(statNumber, 20, 400, '%');
                         } else if (originalText.includes('만명')) {
                             animateCount(statNumber, 2465, 400, '만명');
                         } else if (originalText.includes('LOW')) {
@@ -852,12 +852,15 @@ const horizontalScrollSections = new Map(); // 섹션별 상태 관리
 
 const addHorizontalScroll = () => {
     const sections = document.querySelectorAll('.toss-ui-section, .samsung-ui-section, .kakaopay-ui-section, .kakaopay-improvement-section');
-    
+
     if (sections.length === 0) {
+        console.warn('가로스크롤 섹션을 찾을 수 없습니다.');
         return;
     }
 
-    sections.forEach((section) => {
+    console.log(`${sections.length}개의 가로스크롤 섹션을 찾았습니다.`);
+
+    sections.forEach((section, sectionIndex) => {
         // 이미 초기화된 섹션은 건너뛰기
         if (horizontalScrollSections.has(section)) {
             return;
@@ -865,20 +868,33 @@ const addHorizontalScroll = () => {
 
         const container = section.querySelector('.horizontal-scroll-container');
         if (!container) {
+            console.warn(`섹션 ${sectionIndex}에 horizontal-scroll-container를 찾을 수 없습니다.`);
             return;
         }
 
         const cards = container.querySelectorAll('.ui-card');
         const totalCards = cards.length;
-        
+
         if (totalCards === 0) {
+            console.warn(`섹션 ${sectionIndex}에 ui-card를 찾을 수 없습니다.`);
             return;
         }
+
+        console.log(`섹션 ${sectionIndex} 초기화 중... (카드 ${totalCards}개)`);
 
         let currentCardIndex = 0;
         let isScrolling = false;
         let isInSection = false;
         let wheelTimeout = null;
+        let sectionEntryTime = null; // 섹션 진입 시점 추적
+        let isFirstCardPause = false; // 첫 번째 카드에서 스크롤 일시 정지 플래그
+
+        // 터치/드래그 관련 변수
+        let isDragging = false;
+        let startX = 0;
+        let scrollLeft = 0;
+        let startTime = 0;
+        let lastX = 0;
 
         // 현재 카드 인덱스 계산
         const updateCurrentCardIndex = () => {
@@ -890,31 +906,42 @@ const addHorizontalScroll = () => {
             }
         };
 
-        // 스크롤 이벤트는 handleScroll에서 통합 처리
+        // 섹션이 뷰포트에 있는지 확인하는 함수 (강화된 버전)
+        const checkSectionInView = () => {
+            const rect = section.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
 
-        // 좌우 화살표 버튼 생성 (먼저 생성하여 observer에서 사용)
+            // 섹션이 뷰포트의 상단 70% 영역 내에 있으면 활성화
+            const isTopInView = rect.top < viewportHeight * 0.7;
+            const isBottomInView = rect.bottom > viewportHeight * 0.2;
+            
+            // 섹션의 일부라도 뷰포트에 보이면 활성화
+            return isTopInView && isBottomInView;
+        };
+
+        // 좌우 화살표 버튼 생성
         const prevButton = document.createElement('button');
         prevButton.className = 'scroll-arrow scroll-arrow-left';
         prevButton.innerHTML = '<i class="fas fa-chevron-left"></i>';
         prevButton.setAttribute('aria-label', '이전 카드');
-        prevButton.style.display = 'none'; // 초기에는 숨김
-        
+        prevButton.style.display = 'none';
+
         const nextButton = document.createElement('button');
         nextButton.className = 'scroll-arrow scroll-arrow-right';
         nextButton.innerHTML = '<i class="fas fa-chevron-right"></i>';
         nextButton.setAttribute('aria-label', '다음 카드');
-        nextButton.style.display = 'none'; // 초기에는 숨김
-        
-        // 화살표 버튼 표시/숨김 업데이트 함수 (먼저 정의)
+        nextButton.style.display = 'none';
+
+        // 화살표 버튼 표시/숨김 업데이트 함수
         const updateArrowVisibility = () => {
             if (currentCardIndex === 0) {
                 prevButton.style.opacity = '0.3';
                 prevButton.style.pointerEvents = 'none';
-            } else {
+                } else {
                 prevButton.style.opacity = '1';
                 prevButton.style.pointerEvents = 'auto';
             }
-            
+
             if (currentCardIndex >= totalCards - 1) {
                 nextButton.style.opacity = '0.3';
                 nextButton.style.pointerEvents = 'none';
@@ -923,82 +950,137 @@ const addHorizontalScroll = () => {
                 nextButton.style.pointerEvents = 'auto';
             }
         };
-        
+
         // 섹션에 화살표 버튼 추가
         section.appendChild(prevButton);
         section.appendChild(nextButton);
-        
-        // 섹션 진입 감지 - 빠른 감지를 위해 낮은 threshold와 넓은 rootMargin 사용
-        const sectionObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    isInSection = true;
-                    // 진입 시 첫 번째 카드로 즉시 초기화
-                    currentCardIndex = 0;
-                    container.scrollLeft = 0; // smooth 대신 즉시 스크롤
-                    // 화살표 버튼 표시
-                    prevButton.style.display = 'flex';
-                    nextButton.style.display = 'flex';
-                    updateArrowVisibility();
-                } else {
-                    // 섹션이 완전히 벗어났을 때만 비활성화
-                    const rect = section.getBoundingClientRect();
-                    if (rect.bottom < 0 || rect.top > window.innerHeight) {
-                        isInSection = false;
-                        isScrolling = false;
-                        // 화살표 버튼 숨김
-                        prevButton.style.display = 'none';
-                        nextButton.style.display = 'none';
-                    }
-                }
-            });
-        }, { 
-            threshold: 0,  // 0% - 섹션이 조금이라도 보이면 즉시 감지
-            rootMargin: '600px 0px 600px 0px'  // 섹션 진입 전 600px에서 미리 감지
-        });
 
-        sectionObserver.observe(section);
+        // 전역 스크롤 이벤트로 섹션 활성화 체크 (실시간, 강화된 버전)
+        const globalScrollHandler = () => {
+            const wasInSection = isInSection;
+            isInSection = checkSectionInView();
 
-        // 가로 스크롤을 위한 휠 이벤트 처리
-        const handleWheel = (e) => {
-            // 먼저 섹션이 뷰포트에 있는지 확인
-            const rect = section.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const isSectionVisible = rect.top < viewportHeight * 1.5 && rect.bottom > -viewportHeight * 0.5;
+            // 섹션 진입 시
+            if (isInSection && !wasInSection) {
+                console.log(`섹션 ${sectionIndex} 진입`);
+                prevButton.style.display = 'flex';
+                nextButton.style.display = 'flex';
+                updateArrowVisibility();
+                // 진입 시 현재 카드 위치 업데이트
+                updateCurrentCardIndex();
+            }
             
-            // 섹션이 전혀 보이지 않으면 처리하지 않음
-            if (!isSectionVisible) {
-                isInSection = false;
-                return;
-            }
-
-            // 섹션이 뷰포트에 보이면 isInSection 강제 활성화 (IntersectionObserver 실패 대비)
-            // 더 넓은 범위에서 활성화 - 섹션이 화면에 조금이라도 보이면 활성화
-            const isInActiveZone = rect.top < viewportHeight * 1.2 && rect.bottom > -viewportHeight * 0.2;
-            if (isInActiveZone) {
-                isInSection = true;
-                // 화살표 버튼도 표시
-                if (prevButton.style.display === 'none') {
-                    prevButton.style.display = 'flex';
-                    nextButton.style.display = 'flex';
-                    updateArrowVisibility();
+            // 섹션 내부에 있을 때 상단 70% 지점 도달 확인
+            if (isInSection) {
+                // 현재 카드 위치 업데이트
+                updateCurrentCardIndex();
+                
+                const rect = section.getBoundingClientRect();
+                const viewportHeight = window.innerHeight;
+                const top70Percent = viewportHeight * 0.7;
+                
+                // 섹션 상단이 뷰포트 상단 70% 지점에 도달했고, 첫 번째 카드이며, 아직 일시 정지가 시작되지 않았을 때
+                if (rect.top <= top70Percent && currentCardIndex === 0 && !isFirstCardPause) {
+                    sectionEntryTime = Date.now();
+                    isFirstCardPause = true;
+                    console.log('섹션 상단 70% 지점 도달 - 첫 번째 카드에서 0.8초 스크롤 일시 정지');
+                    
+                    setTimeout(() => {
+                        isFirstCardPause = false;
+                        sectionEntryTime = null;
+                        console.log('첫 번째 카드 스크롤 일시 정지 해제');
+                    }, 800);
                 }
-            } else {
-                // 섹션이 뷰포트 밖이면 비활성화
+            }
+            
+            // 섹션 이탈 시
+            else if (!isInSection && wasInSection) {
+                console.log(`섹션 ${sectionIndex} 이탈`);
+                prevButton.style.display = 'none';
+                nextButton.style.display = 'none';
+                isScrolling = false;
+                // 스크롤 일시 정지 플래그 초기화
+                isFirstCardPause = false;
+                sectionEntryTime = null;
+            }
+        };
+
+        // 전역 스크롤 이벤트에 등록 (더 빠른 업데이트를 위해 throttle 제거)
+        window.addEventListener('scroll', globalScrollHandler, { passive: true });
+        
+        // resize 이벤트에도 등록 (뷰포트 크기 변경 시 재계산)
+        window.addEventListener('resize', globalScrollHandler, { passive: true });
+
+        // 초기 상태 체크 (즉시 + 지연)
+        globalScrollHandler();
+        setTimeout(() => {
+            globalScrollHandler();
+        }, 50);
+        setTimeout(() => {
+            globalScrollHandler();
+        }, 200);
+
+        // 가로 스크롤을 위한 휠 이벤트 처리 (강화된 버전)
+        const handleWheel = (e) => {
+            // 실시간으로 섹션 위치 확인 (더 빠른 감지를 위해 먼저 체크)
+            const isSectionVisible = checkSectionInView();
+            
+            if (!isSectionVisible) {
+                // 섹션이 보이지 않으면 플래그 해제
                 isInSection = false;
                 return;
             }
 
-            // 섹션 내부가 아니면 처리하지 않음
-            if (!isInSection) {
+            // 섹션 내부에 있음을 강제 설정
+            isInSection = true;
+
+            // 휠 이벤트 발생 시 현재 카드 위치 실시간 업데이트
+            updateCurrentCardIndex();
+
+            // 첫 번째 카드에서 진입 후 0.8초 동안 스크롤 차단
+            if (isFirstCardPause && currentCardIndex === 0) {
+                const elapsed = Date.now() - sectionEntryTime;
+                if (elapsed < 800) {
+                    console.log(`첫 번째 카드 스크롤 일시 정지 중 (${elapsed}ms 경과)`);
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    return;
+                }
+            }
+
+            console.log(`휠 이벤트: deltaY=${e.deltaY}, 현재카드=${currentCardIndex}, 총카드=${totalCards}`);
+
+            // 민감도 조정: deltaY 임계값 30
+            const scrollingDown = e.deltaY > 30;
+            const scrollingUp = e.deltaY < -30;
+
+            // 첫 번째 카드에서 위로 스크롤 -> 세로 스크롤 허용 (이전 섹션으로)
+            // 이 경우 preventDefault를 호출하지 않음
+            if (scrollingUp && currentCardIndex === 0) {
+                console.log('첫 카드에서 위로 스크롤 - 세로 스크롤 허용');
+                isInSection = false; // 섹션 이탈 플래그 설정
                 return;
             }
 
-            // 이미 스크롤 중이면 세로 스크롤 완전 차단
-            if (isScrolling) {
+            // 마지막 카드에서 아래로 스크롤 -> 세로 스크롤 허용
+            // 마지막 카드에서도 더 쉽게 탈출할 수 있도록 개선
+            if (currentCardIndex >= totalCards - 1) {
+                // 마지막 카드에서 아래로 스크롤하는 경우
+                if (e.deltaY > 0) {
+                    console.log(`마지막 카드(${currentCardIndex}/${totalCards-1})에서 아래로 스크롤 - 세로 스크롤 허용`);
+                    isInSection = false; // 섹션 이탈 플래그 설정
+                    return; // preventDefault 호출하지 않음
+                }
+            }
+
+            // 섹션 내부에서는 세로 스크롤 차단
                 e.preventDefault();
                 e.stopPropagation();
-                e.stopImmediatePropagation();
+            e.stopImmediatePropagation();
+
+            // 이미 스크롤 중이면 추가 동작 방지
+            if (isScrolling) {
                 return;
             }
 
@@ -1007,31 +1089,13 @@ const addHorizontalScroll = () => {
                 clearTimeout(wheelTimeout);
             }
 
-            const scrollingDown = e.deltaY > 5;
-            const scrollingUp = e.deltaY < -5;
+            console.log(`휠 이벤트 감지: deltaY=${e.deltaY}, 현재 카드=${currentCardIndex}`);
 
-            // 첫 번째 카드에서 위로 스크롤 -> 세로 스크롤 허용
-            if (scrollingUp && currentCardIndex === 0) {
-                isInSection = false;
-                return;
-            }
-
-            // 마지막 카드에서 아래로 스크롤 -> 세로 스크롤 허용
-            if (scrollingDown && currentCardIndex >= totalCards - 1) {
-                isInSection = false;
-                return;
-            }
-
-            // 섹션 내부에서는 무조건 가로 스크롤만 허용
-            // 세로 스크롤을 먼저 차단
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-
-            // 카드 간 이동
+            // 카드 간 이동 (임계값 이상일 때만)
             if (scrollingDown && currentCardIndex < totalCards - 1) {
                 isScrolling = true;
                 currentCardIndex++;
+                console.log(`다음 카드로 이동 시도: ${currentCardIndex}`);
 
                 const targetCard = cards[currentCardIndex];
                 if (targetCard) {
@@ -1044,10 +1108,15 @@ const addHorizontalScroll = () => {
 
                 wheelTimeout = setTimeout(() => {
                     isScrolling = false;
-                }, 600);
+                    // 스크롤 완료 후 실제 위치 확인
+                    updateCurrentCardIndex();
+                    updateArrowVisibility();
+                    console.log(`스크롤 완료 후 실제 카드: ${currentCardIndex}`);
+                }, 700);
             } else if (scrollingUp && currentCardIndex > 0) {
                 isScrolling = true;
                 currentCardIndex--;
+                console.log(`이전 카드로 이동 시도: ${currentCardIndex}`);
 
                 const targetCard = cards[currentCardIndex];
                 if (targetCard) {
@@ -1060,32 +1129,72 @@ const addHorizontalScroll = () => {
 
                 wheelTimeout = setTimeout(() => {
                     isScrolling = false;
-                }, 600);
+                    // 스크롤 완료 후 실제 위치 확인
+                    updateCurrentCardIndex();
+                    updateArrowVisibility();
+                    console.log(`스크롤 완료 후 실제 카드: ${currentCardIndex}`);
+                }, 700);
+            } else {
+                updateArrowVisibility();
             }
-            // 카드 이동이 불가능한 경우에도 이미 preventDefault()로 세로 스크롤 차단됨
         };
 
-        // 이벤트 리스너 등록 - 캡처 단계에서 처리하여 다른 이벤트보다 우선 처리
-        // 섹션과 컨테이너 모두에 등록하여 확실하게 작동하도록
-        section.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-        container.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-        
-        // 추가 안전장치: 버블링 단계에서도 처리
-        section.addEventListener('wheel', handleWheel, { passive: false });
-        container.addEventListener('wheel', handleWheel, { passive: false });
-        
-        // 화살표 버튼 클릭 이벤트
-        const scrollToCard = (direction) => {
-            if (isScrolling) return;
-            
-            isScrolling = true;
-            
-            if (direction === 'prev' && currentCardIndex > 0) {
-                currentCardIndex--;
-            } else if (direction === 'next' && currentCardIndex < totalCards - 1) {
-                currentCardIndex++;
+        // 이벤트 리스너 등록 - 여러 방식으로 등록하여 확실하게 작동 (강화된 버전)
+        // handleWheel 내부에서 checkSectionInView를 호출하므로, 항상 호출하되 내부에서 필터링
+        const wheelHandler = (e) => {
+            // handleWheel 내부에서 섹션 체크를 수행하므로 항상 호출
+            handleWheel(e);
+        };
+
+        // 여러 레벨에서 이벤트 리스너 등록 (더 빠른 감지)
+        document.addEventListener('wheel', wheelHandler, { passive: false, capture: true });
+        window.addEventListener('wheel', wheelHandler, { passive: false, capture: true });
+        section.addEventListener('wheel', wheelHandler, { passive: false, capture: true });
+        container.addEventListener('wheel', wheelHandler, { passive: false, capture: true });
+
+        // 터치/드래그 스크롤 지원 추가
+        const handleDragStart = (e) => {
+            isDragging = true;
+            startTime = Date.now();
+            startX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
+            lastX = startX;
+            scrollLeft = container.scrollLeft;
+            container.style.scrollBehavior = 'auto';
+            container.style.cursor = 'grabbing';
+        };
+
+        const handleDragMove = (e) => {
+            if (!isDragging) return;
+                e.preventDefault();
+
+            const x = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
+            const walk = (x - startX) * 1.5;
+            container.scrollLeft = scrollLeft - walk;
+            lastX = x;
+        };
+
+        const handleDragEnd = (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            container.style.scrollBehavior = 'smooth';
+            container.style.cursor = 'grab';
+
+            const endTime = Date.now();
+            const timeDiff = endTime - startTime;
+            const endX = e.type.includes('mouse') ? e.pageX : (e.changedTouches ? e.changedTouches[0].pageX : lastX);
+            const distance = endX - startX;
+            const velocity = Math.abs(distance) / timeDiff;
+
+            if (velocity > 0.5 && Math.abs(distance) > 50) {
+                if (distance < 0 && currentCardIndex < totalCards - 1) {
+                    currentCardIndex++;
+                } else if (distance > 0 && currentCardIndex > 0) {
+                    currentCardIndex--;
+                }
+            } else {
+                updateCurrentCardIndex();
             }
-            
+
             const targetCard = cards[currentCardIndex];
             if (targetCard) {
                 targetCard.scrollIntoView({
@@ -1094,49 +1203,73 @@ const addHorizontalScroll = () => {
                     inline: 'start'
                 });
             }
-            
-            setTimeout(() => {
-                isScrolling = false;
-            }, 600);
-        };
-        
-        prevButton.addEventListener('click', () => scrollToCard('prev'));
-        nextButton.addEventListener('click', () => scrollToCard('next'));
-        
-        // 스크롤 시 화살표 버튼 상태 업데이트
-        const handleScroll = () => {
-            updateCurrentCardIndex();
+
             updateArrowVisibility();
         };
-        container.addEventListener('scroll', handleScroll, { passive: true });
-        
-        // 초기화: 첫 번째 카드로 스크롤
-        container.scrollLeft = 0;
-        currentCardIndex = 0;
-        
-        // 초기 상태 확인 및 isInSection 설정
-        const checkInitialState = () => {
-            const rect = section.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            // 더 넓은 범위에서 활성화
-            const isInActiveZone = rect.top < viewportHeight * 1.2 && rect.bottom > -viewportHeight * 0.2;
-            if (isInActiveZone) {
-                isInSection = true;
-                prevButton.style.display = 'flex';
-                nextButton.style.display = 'flex';
+
+        // 마우스 드래그 이벤트
+        container.addEventListener('mousedown', handleDragStart);
+        container.addEventListener('mousemove', handleDragMove);
+        container.addEventListener('mouseup', handleDragEnd);
+        container.addEventListener('mouseleave', handleDragEnd);
+
+        // 터치 이벤트
+        container.addEventListener('touchstart', handleDragStart, { passive: true });
+        container.addEventListener('touchmove', handleDragMove, { passive: false });
+        container.addEventListener('touchend', handleDragEnd);
+
+        // 컨테이너 커서 스타일
+        container.style.cursor = 'grab';
+
+        // 화살표 버튼 클릭 이벤트
+        const scrollToCard = (direction) => {
+            if (isScrolling) return;
+
+                isScrolling = true;
+
+            if (direction === 'prev' && currentCardIndex > 0) {
+                currentCardIndex--;
+            } else if (direction === 'next' && currentCardIndex < totalCards - 1) {
+                currentCardIndex++;
+            }
+
+            console.log(`버튼 클릭으로 카드 이동 시도: ${currentCardIndex}`);
+
+            const targetCard = cards[currentCardIndex];
+            if (targetCard) {
+                targetCard.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'start'
+                });
+            }
+
+                setTimeout(() => {
+                    isScrolling = false;
+                // 스크롤 완료 후 실제 위치 확인
+                updateCurrentCardIndex();
+                updateArrowVisibility();
+                console.log(`버튼 클릭 스크롤 완료 후 실제 카드: ${currentCardIndex}`);
+            }, 600);
+        };
+
+        prevButton.addEventListener('click', () => scrollToCard('prev'));
+        nextButton.addEventListener('click', () => scrollToCard('next'));
+
+        // 스크롤 시 화살표 버튼 상태 업데이트
+        const handleScroll = () => {
+            if (!isDragging) {
+                updateCurrentCardIndex();
                 updateArrowVisibility();
             }
         };
-        
-        // 즉시 초기 상태 확인
-        checkInitialState();
-        
-        // 약간의 지연 후 다시 확인 (DOM이 완전히 로드된 후)
-        setTimeout(checkInitialState, 50);
-        setTimeout(checkInitialState, 200);
-        
+        container.addEventListener('scroll', handleScroll, { passive: true });
+
+        // 초기화: 첫 번째 카드로 스크롤
+        container.scrollLeft = 0;
+        currentCardIndex = 0;
         updateArrowVisibility();
-        
+
         // 섹션 상태 저장
         horizontalScrollSections.set(section, {
             container,
@@ -1145,13 +1278,17 @@ const addHorizontalScroll = () => {
             isScrolling,
             isInSection,
             wheelTimeout,
+            isDragging,
             updateCurrentCardIndex,
             handleWheel,
-            sectionObserver,
+            globalScrollHandler,
             prevButton,
             nextButton,
-            updateArrowVisibility
+            updateArrowVisibility,
+            checkSectionInView
         });
+
+        console.log(`섹션 ${sectionIndex} 초기화 완료`);
     });
 };
 
