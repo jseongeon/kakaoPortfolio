@@ -1,6 +1,6 @@
 // 네비게이션 링크 부드러운 스크롤
 document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', function(e) {
+    link.addEventListener('click', function (e) {
         e.preventDefault();
         const targetId = this.getAttribute('href');
         const targetSection = document.querySelector(targetId);
@@ -19,14 +19,14 @@ const hamburgerMenu = document.getElementById('hamburgerMenu');
 const dropdownMenu = document.getElementById('dropdownMenu');
 
 if (hamburgerMenu && dropdownMenu) {
-    hamburgerMenu.addEventListener('click', function(e) {
+    hamburgerMenu.addEventListener('click', function (e) {
         e.stopPropagation();
         hamburgerMenu.classList.toggle('active');
         dropdownMenu.classList.toggle('active');
     });
 
     // 메뉴 외부 클릭 시 닫기
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', function (e) {
         if (!hamburgerMenu.contains(e.target) && !dropdownMenu.contains(e.target)) {
             hamburgerMenu.classList.remove('active');
             dropdownMenu.classList.remove('active');
@@ -35,7 +35,7 @@ if (hamburgerMenu && dropdownMenu) {
 
     // 메뉴 항목 클릭 시 닫기
     dropdownMenu.querySelectorAll('.menu-item').forEach(item => {
-        item.addEventListener('click', function() {
+        item.addEventListener('click', function () {
             hamburgerMenu.classList.remove('active');
             dropdownMenu.classList.remove('active');
         });
@@ -45,7 +45,7 @@ if (hamburgerMenu && dropdownMenu) {
 // CONTACT 버튼 클릭 시 폼 섹션으로 스크롤
 const contactBtn = document.getElementById('contactBtn');
 if (contactBtn) {
-    contactBtn.addEventListener('click', function(e) {
+    contactBtn.addEventListener('click', function (e) {
         e.preventDefault();
         const formSection = document.getElementById('form');
         if (formSection) {
@@ -107,7 +107,7 @@ document.addEventListener('keydown', (e) => {
         const rect = section.getBoundingClientRect();
         return rect.top < window.innerHeight && rect.bottom > 0;
     });
-    
+
     // 가로 스크롤 섹션에 있으면 키보드 네비게이션 비활성화
     if (isInHorizontalSection) {
         return;
@@ -914,7 +914,7 @@ const addHorizontalScroll = () => {
             // 섹션이 뷰포트의 상단 70% 영역 내에 있으면 활성화
             const isTopInView = rect.top < viewportHeight * 0.7;
             const isBottomInView = rect.bottom > viewportHeight * 0.2;
-            
+
             // 섹션의 일부라도 뷰포트에 보이면 활성화
             return isTopInView && isBottomInView;
         };
@@ -937,7 +937,7 @@ const addHorizontalScroll = () => {
             if (currentCardIndex === 0) {
                 prevButton.style.opacity = '0.3';
                 prevButton.style.pointerEvents = 'none';
-                } else {
+            } else {
                 prevButton.style.opacity = '1';
                 prevButton.style.pointerEvents = 'auto';
             }
@@ -969,22 +969,22 @@ const addHorizontalScroll = () => {
                 // 진입 시 현재 카드 위치 업데이트
                 updateCurrentCardIndex();
             }
-            
+
             // 섹션 내부에 있을 때 상단 70% 지점 도달 확인
             if (isInSection) {
                 // 현재 카드 위치 업데이트
                 updateCurrentCardIndex();
-                
+
                 const rect = section.getBoundingClientRect();
                 const viewportHeight = window.innerHeight;
                 const top70Percent = viewportHeight * 0.7;
-                
+
                 // 섹션 상단이 뷰포트 상단 70% 지점에 도달했고, 첫 번째 카드이며, 아직 일시 정지가 시작되지 않았을 때
                 if (rect.top <= top70Percent && currentCardIndex === 0 && !isFirstCardPause) {
                     sectionEntryTime = Date.now();
                     isFirstCardPause = true;
                     console.log('섹션 상단 70% 지점 도달 - 첫 번째 카드에서 0.8초 스크롤 일시 정지');
-                    
+
                     setTimeout(() => {
                         isFirstCardPause = false;
                         sectionEntryTime = null;
@@ -992,7 +992,7 @@ const addHorizontalScroll = () => {
                     }, 800);
                 }
             }
-            
+
             // 섹션 이탈 시
             else if (!isInSection && wasInSection) {
                 console.log(`섹션 ${sectionIndex} 이탈`);
@@ -1007,7 +1007,7 @@ const addHorizontalScroll = () => {
 
         // 전역 스크롤 이벤트에 등록 (더 빠른 업데이트를 위해 throttle 제거)
         window.addEventListener('scroll', globalScrollHandler, { passive: true });
-        
+
         // resize 이벤트에도 등록 (뷰포트 크기 변경 시 재계산)
         window.addEventListener('resize', globalScrollHandler, { passive: true });
 
@@ -1024,7 +1024,7 @@ const addHorizontalScroll = () => {
         const handleWheel = (e) => {
             // 실시간으로 섹션 위치 확인 (더 빠른 감지를 위해 먼저 체크)
             const isSectionVisible = checkSectionInView();
-            
+
             if (!isSectionVisible) {
                 // 섹션이 보이지 않으면 플래그 해제
                 isInSection = false;
@@ -1068,15 +1068,15 @@ const addHorizontalScroll = () => {
             if (currentCardIndex >= totalCards - 1) {
                 // 마지막 카드에서 아래로 스크롤하는 경우
                 if (e.deltaY > 0) {
-                    console.log(`마지막 카드(${currentCardIndex}/${totalCards-1})에서 아래로 스크롤 - 세로 스크롤 허용`);
+                    console.log(`마지막 카드(${currentCardIndex}/${totalCards - 1})에서 아래로 스크롤 - 세로 스크롤 허용`);
                     isInSection = false; // 섹션 이탈 플래그 설정
                     return; // preventDefault 호출하지 않음
                 }
             }
 
             // 섹션 내부에서는 세로 스크롤 차단
-                e.preventDefault();
-                e.stopPropagation();
+            e.preventDefault();
+            e.stopPropagation();
             e.stopImmediatePropagation();
 
             // 이미 스크롤 중이면 추가 동작 방지
@@ -1165,7 +1165,7 @@ const addHorizontalScroll = () => {
 
         const handleDragMove = (e) => {
             if (!isDragging) return;
-                e.preventDefault();
+            e.preventDefault();
 
             const x = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
             const walk = (x - startX) * 1.5;
@@ -1225,7 +1225,7 @@ const addHorizontalScroll = () => {
         const scrollToCard = (direction) => {
             if (isScrolling) return;
 
-                isScrolling = true;
+            isScrolling = true;
 
             if (direction === 'prev' && currentCardIndex > 0) {
                 currentCardIndex--;
@@ -1244,8 +1244,8 @@ const addHorizontalScroll = () => {
                 });
             }
 
-                setTimeout(() => {
-                    isScrolling = false;
+            setTimeout(() => {
+                isScrolling = false;
                 // 스크롤 완료 후 실제 위치 확인
                 updateCurrentCardIndex();
                 updateArrowVisibility();
@@ -1295,6 +1295,7 @@ const addHorizontalScroll = () => {
 // DOM 로드 후 실행
 const initHorizontalScroll = () => {
     if (document.readyState === 'loading') {
+        // Version 1.1: UI/UX Enchancements & Navigation Fixes
         document.addEventListener('DOMContentLoaded', () => {
             setTimeout(addHorizontalScroll, 100);
         });
