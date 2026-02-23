@@ -27,42 +27,14 @@
                 <a href="#result" class="nav-link">기대효과</a>
             </div>
             <div class="nav-menu-wrapper">
-                <button class="hamburger-menu" id="hamburgerMenu" aria-label="메뉴 열기">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-                <div class="dropdown-menu" id="dropdownMenu">
-                    <!-- Mobile Navigation Links -->
-                    <a href="#intro" class="menu-item mobile-only">
-                        <i class="fas fa-home"></i>
-                        <span>소개</span>
-                    </a>
-                    <a href="#problem" class="menu-item mobile-only">
-                        <i class="fas fa-search"></i>
-                        <span>문제정의</span>
-                    </a>
-                    <a href="#solution" class="menu-item mobile-only">
-                        <i class="fas fa-lightbulb"></i>
-                        <span>개선방안</span>
-                    </a>
-                    <a href="#result" class="menu-item mobile-only">
-                        <i class="fas fa-chart-line"></i>
-                        <span>기대효과</span>
-                    </a>
-                    <hr class="mobile-only"
-                        style="margin: 0; border: none; border-bottom: 1px solid rgba(0, 0, 0, 0.05);">
-
-                    <a href="https://drive.google.com/file/d/1bLqiZl0RSQDgnq-Cg3uttcLz1hyYtudT/view?usp=sharing"
-                        class="menu-item" id="downloadBtn" target="_blank">
-                        <i class="fas fa-download"></i>
-                        <span>원본파일 다운로드</span>
-                    </a>
-                    <a href="#form" class="menu-item" id="contactBtn">
-                        <i class="fas fa-envelope"></i>
-                        <span>CONTACT</span>
-                    </a>
-                </div>
+                <a href="https://drive.google.com/file/d/1bLqiZl0RSQDgnq-Cg3uttcLz1hyYtudT/view?usp=sharing"
+                    class="nav-download-btn" target="_blank"
+                    style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 0.95rem; text-decoration: none; color: #191919; background: #fee500; padding: 0.6rem 1.2rem; border-radius: 8px; border: none; min-width: max-content; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"
+                    onmouseover="this.style.background='#ffdc00'; this.style.transform='translateY(-2px)';"
+                    onmouseout="this.style.background='#fee500'; this.style.transform='translateY(0)';">
+                    <i class="fas fa-download"></i>
+                    <span>PDF 원본 다운로드</span>
+                </a>
             </div>
         </div>
     </nav>
@@ -632,72 +604,7 @@
         </div>
     </section>
 
-    <!-- Page 25: form -->
-    <section class="wrapper style3 align-center" id="form">
-        <div class="inner">
-            <header>
-                <h2><strong>Contact Me</strong></h2>
-            </header>
-            <div class="content">
-                <form method="post" action="#">
-                    <div class="fields">
-                        <div class="field third">
-                            <label for="name">Name / Co.</label>
-                            <input type="text" name="name" id="name" value="" />
-                        </div>
-                        <div class="field third">
-                            <label for="phone">Phone</label>
-                            <input type="tel" name="phone" id="phone" value="" />
-                        </div>
-                        <div class="field third">
-                            <label for="email">E-mail</label>
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <input type="text" name="email_local" id="email_local" value="" style="flex: 1;" />
-                                <span style="font-size: 1.2rem; color: rgba(0, 0, 0, 0.5);">@</span>
-                                <input type="text" name="email_domain" id="email_domain" value="" style="flex: 1;" />
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="department">Department</label>
-                            <select name="department" id="department">
-                                <option value="">포지션 제안</option>
-                                <option value="1">전략기획</option>
-                                <option value="2">PM</option>
-                                <option value="3">서비스기획</option>
-                                <option value="4">경영기획</option>
-                                <option value="5">사업기획</option>
-                                <option value="6">웹기획</option>
-                                <option value="7">인사기획</option>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="message">Message</label>
-                            <textarea name="message" id="message" rows="6"></textarea>
-                        </div>
-                    </div>
-                    <ul class="actions special">
-                        <li><input type="submit" name="submit" id="submit" value="Send Message" /></li>
-                    </ul>
-                </form>
-            </div>
-            <div class="inner">
-                <ul class="icons">
-                    <li><a href="tel:01083001507" target="_blank" rel="noopener noreferrer"
-                            class="icon solid style2 fa-phone"><span class="label">Phone</span></a></li>
-                    <li><a href="mailto:tjddjs1507@gmail.com" target="_blank" rel="noopener noreferrer"
-                            class="icon solid style2 fa-envelope"><span class="label">Email</span></a></li>
-                    <li><a href="https://lily-honeydew-416.notion.site/2a14c52da783805bab73c163e466070d" target="_blank"
-                            rel="noopener noreferrer" class="icon solid style2 fa-home"><span
-                                class="label">Home</span></a></li>
-                    <li><a href="https://drive.google.com/drive/folders/1tQLiQ_V6M20OWXHj1nJvzc6A9bzyEL84?usp=drive_link"
-                            target="_blank" rel="noopener noreferrer" class="icon brands style2 fa-google-drive"><span
-                                class="label">Portfolio</span></a></li>
-                    <li><a href="https://github.com/jseongeon" target="_blank" rel="noopener noreferrer"
-                            class="icon brands style2 fa-github"><span class="label">GitHub</span></a></li>
-                </ul>
-            </div>
-        </div>
-    </section>
+
 </body>
 
 </html>
